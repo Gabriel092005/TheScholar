@@ -20,7 +20,8 @@ self.addEventListener('push', (event) => {
   event.waitUntil(
     self.registration.showNotification(data.title, {
       body: data.body,
-      icon: '/icons/pwa-192x192.png',
+      // Os pagamentos mandam o logo do Multicaixa Express; o resto usa o ícone da app.
+      icon: data.icon || '/icons/pwa-192x192.png',
       badge: '/icons/pwa-64x64.png',
       tag: data.tag,
       data: { url: data.url || '/' },

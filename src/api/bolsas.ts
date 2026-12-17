@@ -4,6 +4,9 @@ import type { PagamentoMomenu } from "./pagamentos";
 
 import type { PacoteMentoria } from "@/lib/pacotes-mentoria";
 
+/** Limite alto o bastante para trazer o catálogo inteiro numa só página. */
+const TODAS_AS_BOLSAS = 1000;
+
 export interface Bolsa {
   id: string;
   titulo: string;
@@ -79,7 +82,10 @@ export const bolsasApi = {
 
   /** Com `ocultarMinhas`, tira as bolsas em que o utilizador já está inscrito ou tem mentoria ativa. */
   list: async (params?: { search?: string; categoria?: string; nivel?: string; status?: string; page?: number; limit?: number; ocultarMinhas?: boolean }) => {
-    const { data } = await api.get<{ data: Bolsa[]; meta: any }>("/bolsas", { params });
+    // Sem limite explícito pede todas: o servidor antigo cortava em 10.
+    const { data } = await api.get<{ data: Bolsa[]; meta: any }>("/bolsas", {
+      params: { ...params, limit: params?.limit ?? TODAS_AS_BOLSAS },
+    });
     return data;
   },
 

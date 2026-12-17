@@ -135,7 +135,10 @@ export const gestorApi = {
   },
 
   listBolsas: async (params?: { search?: string; status?: string; page?: number; limit?: number }) => {
-    const { data } = await api.get<Paginated<BolsaGestor>>("/gestor/bolsas", { params });
+    // Sem limite explícito pede todas: o servidor antigo cortava em 20.
+    const { data } = await api.get<Paginated<BolsaGestor>>("/gestor/bolsas", {
+      params: { ...params, limit: params?.limit ?? 1000 },
+    });
     return data;
   },
 
