@@ -83,7 +83,7 @@ export function AreaSocialAdmin() {
 
   const { data: bolsas } = useQuery({
     queryKey: ["admin-area-social-bolsas"],
-    queryFn: async () => (await bolsasApi.list({ limit: 500 })).data,
+    queryFn: async () => (await bolsasApi.list()).data,
     enabled: formAberto,
   });
 

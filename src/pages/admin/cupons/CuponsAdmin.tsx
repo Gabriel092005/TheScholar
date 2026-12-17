@@ -87,7 +87,7 @@ export function CuponsAdmin() {
   const { data: produtos } = useQuery({
     queryKey: ["admin-cupons-produtos", tipoUnico],
     queryFn: async () => {
-      if (tipoUnico === "BOLSA") return (await bolsasApi.list({ limit: 500 })).data.map((b) => ({ id: b.id, nome: b.titulo }));
+      if (tipoUnico === "BOLSA") return (await bolsasApi.list()).data.map((b) => ({ id: b.id, nome: b.titulo }));
       return (await cursosApi.list({ limit: 500 })).data.map((c) => ({ id: c.id, nome: c.titulo }));
     },
     enabled: formAberto && (tipoUnico === "BOLSA" || tipoUnico === "CURSO"),

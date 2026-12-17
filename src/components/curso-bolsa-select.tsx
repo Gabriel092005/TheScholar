@@ -41,7 +41,7 @@ export function CursoBolsaSelect({
 }) {
   const { data, isLoading, isError } = useQuery({
     queryKey: ["bolsas-para-curso"],
-    queryFn: () => gestorApi.listBolsas({ status: "TODAS", limit: 200 }),
+    queryFn: () => gestorApi.listBolsas({ status: "TODAS" }),
   });
 
   const bolsas = (data?.data ?? [])

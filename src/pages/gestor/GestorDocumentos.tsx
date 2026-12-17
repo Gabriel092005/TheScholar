@@ -66,7 +66,7 @@ export function GestorDocumentos() {
 
   const { data: bolsasData } = useQuery({
     queryKey: ["gestor-bolsas-select"],
-    queryFn: () => gestorApi.listBolsas({ limit: 100 }),
+    queryFn: () => gestorApi.listBolsas(),
     enabled: showForm,
   });
   // A bolsa atual fica na lista mesmo que não venha nesta página de resultados.

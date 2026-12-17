@@ -43,7 +43,7 @@ export function CriarComunidadeDialog({
   // O servidor já devolve todas as bolsas ao admin e só as próprias ao mentor.
   const { data: bolsasData, isLoading: aCarregarBolsas } = useQuery({
     queryKey: ["bolsas-para-comunidade"],
-    queryFn: () => gestorApi.listBolsas({ limit: 100 }),
+    queryFn: () => gestorApi.listBolsas(),
     enabled: open,
   });
   const bolsas = bolsasData?.data ?? [];

@@ -45,7 +45,7 @@ function NovaAulaDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
 
   const { data: bolsasData } = useQuery({
     queryKey: ["gestor-bolsas-select"],
-    queryFn: () => gestorApi.listBolsas({ limit: 100 }),
+    queryFn: () => gestorApi.listBolsas(),
     enabled: open,
   });
   const bolsas = bolsasData?.data ?? [];

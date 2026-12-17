@@ -109,11 +109,13 @@ function Opcao({ ativa, onClick, children }: { ativa: boolean; onClick: () => vo
 interface NovaAulaDialogProps {
   cursoId: string;
   totalAulas: number;
+  /** Módulo onde a aula é criada; sem ele, a aula fica sem módulo. */
+  modulo?: { id: string; titulo: string } | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
-export function NovaAulaDialog({ cursoId, totalAulas, open, onOpenChange }: NovaAulaDialogProps) {
+export function NovaAulaDialog({ cursoId, totalAulas, modulo, open, onOpenChange }: NovaAulaDialogProps) {
   const queryClient = useQueryClient();
   const idBase = useId();
   const [form, setForm] = useState<Formulario>(FORMULARIO_VAZIO);
@@ -139,6 +141,7 @@ export function NovaAulaDialog({ cursoId, totalAulas, open, onOpenChange }: Nova
         videoUrl: tipo === "VIDEO" && origem === "link" ? `https://www.youtube.com/embed/${idYoutube}` : undefined,
         videoLocal: tipo === "VIDEO" && origem === "ficheiro" ? conteudo : undefined,
         pdfUrl: tipo === "PDF" ? conteudo : undefined,
+        moduloId: modulo?.id ?? null,
       });
     },
     onSuccess: () => {
@@ -270,7 +273,9 @@ export function NovaAulaDialog({ cursoId, totalAulas, open, onOpenChange }: Nova
         <DialogHeader className="text-left">
           <DialogTitle className="text-lg font-bold text-gray-900 dark:text-white">Nova aula</DialogTitle>
           <DialogDescription className="text-sm text-gray-500 dark:text-zinc-400">
-            Será a aula n.º {totalAulas + 1} deste curso.
+            {modulo
+              ? <>Será adicionada ao módulo «{modulo.titulo}».</>
+              : <>Será a aula n.º {totalAulas + 1} deste curso.</>}
           </DialogDescription>
         </DialogHeader>
 

@@ -86,9 +86,9 @@ export function ScholarshipApp() {
   const [search, setSearch] = useState("");
 
   const { data: response, isLoading, isError, error, refetch } = useQuery({
-    // Chave própria: outras páginas pedem ["bolsas"] sem este filtro.
+    // Lista todas as bolsas publicadas, incluindo aquelas em que o utilizador já está inscrito.
     queryKey: ["bolsas", "catalogo"],
-    queryFn: () => bolsasApi.list({ status: "PUBLICADA", ocultarMinhas: true }),
+    queryFn: () => bolsasApi.list({ status: "PUBLICADA" }),
     retry: 2,
   });
 

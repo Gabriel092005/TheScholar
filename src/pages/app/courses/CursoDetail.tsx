@@ -16,6 +16,7 @@ import type { MetodoPagamento, PagamentoMomenu } from "@/api/pagamentos";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cursosApi, type Curso, type Aula } from "@/api/cursos";
+import { agruparAulasPorModulo, ordenarAulasPorModulo, TITULO_SEM_MODULO, type GrupoAulas } from "@/lib/modulos-curso";
 import { getUploadUrl } from "@/lib/axios";
 import { toast } from "sonner";
 
@@ -177,7 +178,10 @@ export function CursoDetail() {
     }
   };
 
-  const aulas = (curso?.aulas || []).sort((a, b) => a.ordem - b.ordem);
+  // Ordem do aluno: módulo a módulo; as aulas sem módulo vêm no fim.
+  const aulas = ordenarAulasPorModulo(curso?.modulos, curso?.aulas);
+  const gruposAulas = agruparAulasPorModulo(curso?.modulos, curso?.aulas);
+  const temModulos = gruposAulas.some((g) => g.modulo);
   const aulasGratuitas = aulas.filter(a => a.gratuito);
   const progresso = aulas.length
     ? Math.round((completedLessons.length / aulas.length) * 100)
@@ -245,7 +249,11 @@ export function CursoDetail() {
           )}
 
           <div className="space-y-1.5">
-            {aulas.map((aula) => {
+            {gruposAulas.map((grupo, gi) => (
+            <div key={grupo.modulo?.id ?? "sem-modulo"} className={temModulos && gi > 0 ? "pt-4" : ""}>
+            {temModulos && <CabecalhoModulo grupo={grupo} indice={gi} concluidas={completedLessons} />}
+            <div className="space-y-1.5">
+            {grupo.aulas.map((aula) => {
               const isCompleted = completedLessons.includes(aula.id);
               const isActive = aulaAtual?.id === aula.id;
 
@@ -304,6 +312,9 @@ export function CursoDetail() {
                 </div>
               );
             })}
+            </div>
+            </div>
+            ))}
 
             {aulas.length === 0 && (
               <div className="text-center py-12 text-gray-400 dark:text-zinc-600">
@@ -529,6 +540,31 @@ export function CursoDetail() {
           </section>
         )}
 
+        {/* Conteúdo do curso, por módulo */}
+        {temModulos && (
+          <section className="mt-6">
+            <h2 className="text-sm font-semibold text-gray-900 dark:text-white mb-3">Conteúdo do curso</h2>
+            <div className="divide-y divide-gray-100 dark:divide-white/[0.06] rounded-xl border border-gray-100 dark:border-white/[0.06]">
+              {gruposAulas.map((grupo, gi) => (
+                <div key={grupo.modulo?.id ?? "sem-modulo"} className="flex items-center gap-3 px-4 py-3">
+                  <span className="w-7 h-7 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-xs font-bold flex items-center justify-center shrink-0">
+                    {grupo.modulo ? gi + 1 : "+"}
+                  </span>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium text-gray-900 dark:text-white truncate">{grupo.modulo?.titulo ?? TITULO_SEM_MODULO}</p>
+                    {grupo.modulo?.descricao && (
+                      <p className="text-[11px] text-gray-500 dark:text-zinc-500 truncate">{grupo.modulo.descricao}</p>
+                    )}
+                  </div>
+                  <span className="text-[11px] text-gray-400 dark:text-zinc-600 shrink-0">
+                    {grupo.aulas.length} {grupo.aulas.length === 1 ? "aula" : "aulas"}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
         {/* Conteúdo bloqueado */}
         {aulas.length > aulasGratuitas.length && (
           <section className="mt-6">
@@ -707,3 +743,22 @@ export function CursoDetail() {
 }
 
 export default CursoDetail;
+
+function CabecalhoModulo({ grupo, indice, concluidas }: { grupo: GrupoAulas; indice: number; concluidas: string[] }) {
+  const feitas = grupo.aulas.filter((a) => concluidas.includes(a.id)).length;
+  return (
+    <div className="flex items-end justify-between gap-3 px-1 pb-2">
+      <div className="min-w-0">
+        <p className="text-[10px] font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+          {grupo.modulo ? `Módulo ${indice + 1}` : "Sem módulo"}
+        </p>
+        <h3 className="text-sm font-semibold text-gray-900 dark:text-white truncate">
+          {grupo.modulo?.titulo ?? TITULO_SEM_MODULO}
+        </h3>
+      </div>
+      <span className="text-[11px] text-gray-400 dark:text-zinc-600 shrink-0">
+        {feitas}/{grupo.aulas.length}
+      </span>
+    </div>
+  );
+}

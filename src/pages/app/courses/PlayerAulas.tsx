@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, Fragment } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cursosApi, type Curso, type Aula } from "@/api/cursos";
 import { api, getUploadUrl } from "@/lib/axios";
+import { agruparAulasPorModulo, ordenarAulasPorModulo, TITULO_SEM_MODULO, type GrupoAulas } from "@/lib/modulos-curso";
 import toast from "react-hot-toast";
 
 export function PlayerAulas() {
@@ -37,7 +38,8 @@ export function PlayerAulas() {
         cursosApi.listMeusCursos().catch(() => []),
       ]);
       setCurso(data);
-      const sorted = (data.aulas || []).sort((a, b) => a.ordem - b.ordem);
+      // Módulo a módulo; as aulas sem módulo vêm no fim.
+      const sorted = ordenarAulasPorModulo(data.modulos, data.aulas);
       setAulas(sorted);
       const acesso = meusCursos.some((c: any) => c.id === id);
       setTemAcesso(acesso);
@@ -60,6 +62,14 @@ export function PlayerAulas() {
   };
 
   const totalAulas = aulas.length;
+
+  // A primeira aula de cada módulo leva o cabeçalho do módulo na lista.
+  const gruposAulas = agruparAulasPorModulo(curso?.modulos, aulas);
+  const temModulos = gruposAulas.some((g) => g.modulo);
+  const inicioDeModulo = new Map<string, { grupo: GrupoAulas; indice: number }>();
+  gruposAulas.forEach((grupo, indice) => {
+    if (grupo.aulas[0]) inicioDeModulo.set(grupo.aulas[0].id, { grupo, indice });
+  });
   const aulaIndex = aulaAtual ? aulas.findIndex((a) => a.id === aulaAtual.id) + 1 : 0;
   const progresso = totalAulas > 0 ? Math.round((aulaIndex / totalAulas) * 100) : 0;
   const aulasCompletadas = aulas.filter((_, idx) => idx < aulaIndex - 1).length;
@@ -413,8 +423,11 @@ export function PlayerAulas() {
                     const isLocked = !temAcesso && !aula.gratuito && !isCompleted && !isActive;
 
                     return (
+                      <Fragment key={aula.id}>
+                      {temModulos && inicioDeModulo.has(aula.id) && (
+                        <CabecalhoModulo {...inicioDeModulo.get(aula.id)!} escuro={true} />
+                      )}
                       <button
-                        key={aula.id}
                         onClick={() => (!isLocked || isActive) ? selectAula(aula) : null}
                         className={`w-full text-left flex items-start gap-3 px-4 py-3.5 transition-all ${
                           isActive
@@ -469,6 +482,7 @@ export function PlayerAulas() {
                           </div>
                         </div>
                       </button>
+                    </Fragment>
                     );
                   })}
                 </div>
@@ -497,8 +511,11 @@ export function PlayerAulas() {
           const isLocked = !temAcesso && !aula.gratuito && !isCompleted && !isActive;
 
           return (
+            <Fragment key={aula.id}>
+            {temModulos && inicioDeModulo.has(aula.id) && (
+              <CabecalhoModulo {...inicioDeModulo.get(aula.id)!} escuro={false} />
+            )}
             <button
-              key={aula.id}
               onClick={() => (!isLocked || isActive) ? selectAula(aula) : null}
               className={`w-full text-left flex items-start gap-3 px-4 py-3 transition-all ${
                 isActive
@@ -548,11 +565,25 @@ export function PlayerAulas() {
                 </div>
               </div>
             </button>
+          </Fragment>
           );
         })}
       </div>
     );
   }
+}
+
+function CabecalhoModulo({ grupo, indice, escuro }: { grupo: GrupoAulas; indice: number; escuro: boolean }) {
+  return (
+    <div className={`px-4 pt-4 pb-2 ${escuro ? "bg-white/[0.02]" : "bg-gray-50 dark:bg-white/[0.02]"}`}>
+      <p className={`text-[10px] font-semibold uppercase tracking-wider ${escuro ? "text-emerald-400" : "text-emerald-600 dark:text-emerald-400"}`}>
+        {grupo.modulo ? `Módulo ${indice + 1}` : "Sem módulo"} · {grupo.aulas.length} {grupo.aulas.length === 1 ? "aula" : "aulas"}
+      </p>
+      <p className={`text-sm font-semibold truncate ${escuro ? "text-white/90" : "text-gray-900 dark:text-white"}`}>
+        {grupo.modulo?.titulo ?? TITULO_SEM_MODULO}
+      </p>
+    </div>
+  );
 }
 
 export default PlayerAulas;

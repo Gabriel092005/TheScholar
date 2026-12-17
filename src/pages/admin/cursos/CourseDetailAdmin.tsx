@@ -1,12 +1,11 @@
 import { useState } from "react";
-import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
 import { useParams, useNavigate, Navigate } from "react-router-dom";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import {
-  ChevronLeft, PlayCircle, Video, FileText, Clock, Users,
-  GraduationCap, Globe, Eye, Youtube, Hash, Loader2, Plus, Trash2,
-  Monitor, Award,
+  ChevronLeft, PlayCircle, Video, Clock, Users,
+  GraduationCap, Globe, Youtube, Hash, Loader2,
+  Award,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,8 +14,7 @@ import {
 import { cursosApi, type Aula } from "@/api/cursos";
 import { getUploadUrl } from "@/lib/axios";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
-import { toast } from "sonner";
-import { NovaAulaDialog } from "./NovaAulaDialog";
+import { ModulosAulasAdmin } from "./ModulosAulasAdmin";
 
 function isYoutubeUrl(url?: string) {
   if (!url) return false;
@@ -26,28 +24,12 @@ function isYoutubeUrl(url?: string) {
 export function CourseDetailAdmin({ basePath = "/admin/cursos" }: { basePath?: string } = {}) {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
-  const [dialogOpen, setDialogOpen] = useState(false);
   const [previewAula, setPreviewAula] = useState<Aula | null>(null);
-  const { confirm, ConfirmDialog } = useConfirmDialog();
 
   const { data: curso, isLoading } = useQuery({
     queryKey: ["admin-curso", id],
     queryFn: () => cursosApi.get(id!),
     enabled: !!id,
-  });
-
-  const removeAulaMutation = useMutation({
-    mutationFn: (aulaId: string) => cursosApi.removeAula(id!, aulaId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["admin-curso", id] });
-      queryClient.invalidateQueries({ queryKey: ["admin-cursos"] });
-      queryClient.invalidateQueries({ queryKey: ["gestor-cursos"] });
-      toast.success("Aula removida com sucesso!");
-    },
-    onError: (err: any) => {
-      toast.error(err.response?.data?.message || "Erro ao remover aula");
-    },
   });
 
   if (isLoading) {
@@ -187,114 +169,12 @@ export function CourseDetailAdmin({ basePath = "/admin/cursos" }: { basePath?: s
         </div>
       </div>
 
-      <div className="mt-6 bg-white dark:bg-[#111113] rounded-2xl border border-gray-100 dark:border-white/[0.06] overflow-hidden">
-        <div className="p-5 border-b border-gray-100 dark:border-white/[0.06] flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2">
-            <PlayCircle size={20} />
-            Aulas do Curso ({aulas.length})
-          </h2>
-          <Button size="sm" className="bg-emerald-500 hover:bg-emerald-600 text-white" onClick={() => setDialogOpen(true)}>
-            <Plus size={14} className="mr-1" />Adicionar Aula
-          </Button>
-          <NovaAulaDialog cursoId={id!} totalAulas={aulas.length} open={dialogOpen} onOpenChange={setDialogOpen} />
-        </div>
-
-        {aulas.length === 0 ? (
-          <div className="p-8 text-center text-gray-500 dark:text-zinc-500">
-            <Video size={40} className="mx-auto mb-3 opacity-30" />
-            <p>Nenhuma aula adicionada ainda.</p>
-            <p className="text-xs mt-1">Clique em "Adicionar Aula" para começar.</p>
-          </div>
-        ) : (
-          <div className="divide-y divide-gray-50 dark:divide-white/[0.05]">
-            {aulas.map((aula, idx) => (
-              <div
-                key={aula.id}
-                className="p-4 flex items-center gap-4 hover:bg-gray-50 dark:hover:bg-white/[0.03] group"
-              >
-                <div className="w-10 h-10 rounded-lg bg-gray-100 dark:bg-white/[0.06] flex items-center justify-center shrink-0">
-                  {aula.tipo === "VIDEO" && isYoutubeUrl(aula.videoUrl) && (
-                    <Youtube size={18} className="text-red-500" />
-                  )}
-                  {aula.tipo === "VIDEO" && !isYoutubeUrl(aula.videoUrl) && (
-                    <Video size={18} className="text-emerald-500" />
-                  )}
-                  {aula.tipo === "PDF" && <FileText size={18} className="text-blue-500" />}
-                  {aula.tipo === "QUIZ" && <FileText size={18} className="text-amber-500" />}
-                </div>
-
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs text-gray-400 dark:text-zinc-600 w-5">{idx + 1}.</span>
-                    <p className="font-medium text-gray-900 dark:text-white truncate">{aula.titulo}</p>
-                    {aula.gratuito && (
-                      <span className="px-2 py-0.5 text-xs bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 rounded-full">
-                        Grátis
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-3 mt-1 text-xs text-gray-500 dark:text-zinc-500">
-                    {aula.duracao && (
-                      <span className="flex items-center gap-1">
-                        <Clock size={12} />
-                        {aula.duracao}
-                      </span>
-                    )}
-                    <span>{aula.tipo === "VIDEO" ? "Vídeo" : aula.tipo === "PDF" ? "PDF" : "Quiz"}</span>
-                    {aula.tipo === "VIDEO" && aula.videoUrl && isYoutubeUrl(aula.videoUrl) && (
-                      <span className="flex items-center gap-1 text-red-500">
-                        <Youtube size={12} />
-                        YouTube
-                      </span>
-                    )}
-                    {aula.tipo === "VIDEO" && aula.videoLocal && !isYoutubeUrl(aula.videoUrl) && (
-                      <span className="flex items-center gap-1 text-emerald-500">
-                        <Monitor size={12} />
-                        Local
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                <div className="shrink-0 flex items-center gap-2">
-                  {aula.tipo === "VIDEO" && (aula.videoUrl || aula.videoLocal) && (
-                    <Button size="sm" variant="outline" onClick={() => setPreviewAula(aula)} className="bg-white dark:bg-[#111113] text-gray-900 dark:text-white border-gray-200 dark:border-white/[0.08] hover:bg-gray-50 dark:hover:bg-[#111113] hover:text-gray-900 dark:hover:text-white">
-                      <PlayCircle size={14} className="mr-1" />
-                      Assistir
-                    </Button>
-                  )}
-                  {aula.tipo === "PDF" && aula.pdfUrl && (
-                    <Button size="sm" variant="outline" onClick={() => {
-                      const url = aula.pdfUrl!.startsWith("/uploads/") ? getUploadUrl(aula.pdfUrl) : aula.pdfUrl!;
-                      window.open(url, "_blank");
-                    }}>
-                      <Eye size={14} className="mr-1" />
-                      Ver PDF
-                    </Button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      const ok = await confirm(`Remover a aula "${aula.titulo}"?`);
-                      if (ok) {
-                        removeAulaMutation.mutate(aula.id);
-                      }
-                    }}
-                    disabled={removeAulaMutation.isPending}
-                    className="p-1.5 rounded-lg hover:bg-red-50 dark:hover:bg-red-500/10 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity disabled:opacity-50"
-                  >
-                    {removeAulaMutation.isPending ? (
-                      <Loader2 size={14} className="animate-spin text-red-400" />
-                    ) : (
-                      <Trash2 size={14} className="text-red-400" />
-                    )}
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+      <ModulosAulasAdmin
+        cursoId={id!}
+        modulos={curso.modulos || []}
+        aulas={aulas}
+        onPreview={setPreviewAula}
+      />
 
       {/* ─── Preview Dialog ── */}
       <Dialog open={!!previewAula} onOpenChange={(open) => { if (!open) setPreviewAula(null); }}>
@@ -330,7 +210,6 @@ export function CourseDetailAdmin({ basePath = "/admin/cursos" }: { basePath?: s
           </div>
         </DialogContent>
       </Dialog>
-      <ConfirmDialog />
     </motion.div>
   );
 }

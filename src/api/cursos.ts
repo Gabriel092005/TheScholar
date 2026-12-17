@@ -24,11 +24,20 @@ export interface Curso {
   bolsa?: { id: string; titulo: string } | null;
   created_at: string;
   updated_at: string;
+  modulos?: Modulo[];
   aulas?: Aula[];
+}
+
+export interface Modulo {
+  id: string;
+  titulo: string;
+  descricao?: string | null;
+  ordem: number;
 }
 
 export interface Aula {
   id: string;
+  moduloId?: string | null;
   titulo: string;
   tipo: "VIDEO" | "PDF" | "QUIZ";
   duracao?: string;
@@ -104,13 +113,33 @@ export const cursosApi = {
     return data;
   },
 
-  addAula: async (cursoId: string, payload: { titulo: string; tipo?: "VIDEO" | "PDF" | "QUIZ"; duracao?: string; gratuito?: boolean; videoUrl?: string; pdfUrl?: string; videoLocal?: string }) => {
+  addAula: async (cursoId: string, payload: { titulo: string; tipo?: "VIDEO" | "PDF" | "QUIZ"; duracao?: string; gratuito?: boolean; videoUrl?: string; pdfUrl?: string; videoLocal?: string; moduloId?: string | null }) => {
     const { data } = await api.post<{ id: string; titulo: string; message: string }>(`/cursos/${cursoId}/aulas`, payload);
     return data;
   },
 
   removeAula: async (cursoId: string, aulaId: string) => {
     const { data } = await api.delete(`/cursos/${cursoId}/aulas/${aulaId}`);
+    return data;
+  },
+
+  moverAulaModulo: async (cursoId: string, aulaId: string, moduloId: string | null) => {
+    const { data } = await api.put(`/cursos/${cursoId}/aulas/${aulaId}/modulo`, { moduloId });
+    return data;
+  },
+
+  createModulo: async (cursoId: string, payload: { titulo: string; descricao?: string }) => {
+    const { data } = await api.post<Modulo>(`/cursos/${cursoId}/modulos`, payload);
+    return data;
+  },
+
+  updateModulo: async (cursoId: string, moduloId: string, payload: { titulo?: string; descricao?: string; mover?: "CIMA" | "BAIXO" }) => {
+    const { data } = await api.put<Modulo>(`/cursos/${cursoId}/modulos/${moduloId}`, payload);
+    return data;
+  },
+
+  deleteModulo: async (cursoId: string, moduloId: string) => {
+    const { data } = await api.delete(`/cursos/${cursoId}/modulos/${moduloId}`);
     return data;
   },
 
